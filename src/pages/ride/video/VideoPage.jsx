@@ -98,10 +98,10 @@ export const VideoRidePage = ( { route, state,initialized,startOverlayProps= {},
                         {/* overlays */}
                         <RidePageItems visible={true} width='100%' height='100%' zIndex={1}  >
                             {/* dashboards and controls */}
-                            <DynamicRideDashboard visible={showDashboard} scheme='light'fold='top-right' foldId='gpx-ride-dashboard' opacity={1.0}  height={'10vh'} top={0} left={`${(100-dbWidth)/2}vw`} width={`${dbWidth}vw`}  />
-                            <ShiftingControl visible={showShiftingButtons && !screenshotRequested} background='none' top={'calc(10vh + 10px);'}  justify='center' onToggleMode={ onToggleCyclingMode} />
-                            <DynamicWorkoutDashboard visible={showWorkout&& !screenshotRequested} showSlope={false} background='none' scheme='light' opacity={1.0}  height={'10vh'} top={'10vh'} left={`${(100-dbWidth)/2}vw`} width={`${dbWidth}vw`} />                            
-                            <WorkoutControl visible={showWorkout} background='none' top={'calc(20vh + 10px);'} left={`${(100-dbWidth)/2}vw`} onToggleMode={ onToggleCyclingMode}/>
+                            <DynamicRideDashboard visible={showDashboard} scheme='light'fold='top-right' foldId='gpx-ride-dashboard' opacity={1.0}  height={'17vh'} top={0} left={`${(100-dbWidth)/2}vw`} width={`${dbWidth}vw`}  />
+                            <ShiftingControl visible={showShiftingButtons && !screenshotRequested} background='none' top={'calc(17vh + 10px);'}  justify='center' onToggleMode={ onToggleCyclingMode} />
+                            <DynamicWorkoutDashboard visible={showWorkout&& !screenshotRequested} showSlope={false} background='none' scheme='light' opacity={1.0}  height={'10vh'} top={'17vh'} left={`${(100-dbWidth)/2}vw`} width={`${dbWidth}vw`} />                            
+                            <WorkoutControl visible={showWorkout} background='none' top={'calc(27vh + 10px);'} left={`${(100-dbWidth)/2}vw`} onToggleMode={ onToggleCyclingMode}/>
                             <RouteOptions visible={!isStarting && !screenshotRequested} top='65vh' left='26vw' height='35vh' width='48vw'
                                 transparent={true} pinned={false} settings={true} screenshot={true}
                                 onScreenshot={onScreenshot} onSettings={onSettings}/>           

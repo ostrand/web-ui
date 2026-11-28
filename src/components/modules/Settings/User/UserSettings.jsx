@@ -27,7 +27,14 @@ export const ContentArea = styled.div`
 export const UserSettings = ( {width, height,onChange  })=>{
     
     const service = useUserSettingsDisplay()
+    const userSettings = useUserSettings()
     const [props,setProps] = useState(null)
+    const [maxHr,setMaxHr] = useState( ()=> { try { return userSettings.get('user.maxHr', 200) ?? 200 } catch { return 200 } })
+
+    const onChangeMaxHr = (v) => {
+        try { userSettings.set('user.maxHr', v) } catch { }
+        setMaxHr(v ?? 200)
+    }
 
     useEffect( ()=> {
         if (props)
@@ -54,13 +61,25 @@ export const UserSettings = ( {width, height,onChange  })=>{
         return <UserSettingsView width={width} height={height} loading />
     }
 
-    return <UserSettingsView width={width} height={height} {...props} />
+    return <UserSettingsView width={width} height={height} {...props} maxHr={maxHr} onChangeMaxHr={onChangeMaxHr} />
 
 }
 
 
-export const UserSettingsView = ( { imageUrl, username, weight, ftp, units, unitsOptions, width,height, 
-        onChangeWeight,onChangeFtp,onChangeName,onChangeUnits }) => {
+export const UserSettingsView = ( { imageUrl, username, weight, ftp, maxHr, units, unitsOptions, width,height, 
+        onChangeWeight,onChangeFtp,onChangeMaxHr,onChangeName,onChangeUnits }) => {
+
+    const setMaxHrValue = (newMaxHr) => {
+        if (!onChangeMaxHr || typeof onChangeMaxHr!=='function')
+            return
+        if (newMaxHr===null || newMaxHr===undefined || newMaxHr==='') {
+            onChangeMaxHr(null)
+            return
+        }
+        if (isNaN(newMaxHr) || newMaxHr<100 || newMaxHr>250)
+            return
+        onChangeMaxHr(Number(newMaxHr))
+    }
 
 
     const setFtp = (newFtp) => {
@@ -136,6 +155,7 @@ export const UserSettingsView = ( { imageUrl, username, weight, ftp, units, unit
                 {imageUrl && <ImgField label='Image' value={imageUrl}/>} 
                 <EditText label='Name' onValueChange={ setName} value={username} allowEmpty {...common} />
                 <EditNumber label='FTP' onValueChange={ setFtp} digits={0} max={999} value={ftp} unit='W' {...common} allowEmpty />
+                <EditNumber label='Max HR' onValueChange={ setMaxHrValue} digits={0} max={250} value={maxHr} unit='bpm' {...common} allowEmpty />
                 <EditNumber label='Weight' onValueChange={ setWeight} digits={1} max={999} allowEmpty value={weight?.value} unit={weight?.unit??'kg'} {...common} />            
                 {units? <SingleSelect label='Units' onValueChange={setUnits} options={unitsOptions} selected={units} {...common} /> : null}
             </ContentArea>

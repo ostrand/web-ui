@@ -1,7 +1,7 @@
 import React from 'react';
 import styled from 'styled-components';
 
-import {PanelItem} from '../../../molecules/Panel'
+import {PanelItem, GaugeItem} from '../../../molecules/Panel'
 import { Row } from '../../../atoms';
 
 const PanelArea = styled.div`
@@ -23,7 +23,7 @@ const ActivityPanel = styled(Row)`
     height: 100%;
 `
 
-export const RideDashboard = ({showHeader=true,rows=1,scheme,items=[],id,top,left,width,height})=> {
+export const RideDashboard = ({showHeader=true,rows=1,scheme,items=[],gauges,id,top,left,width,height})=> {
 
     const position = {top,left,width,height}
 
@@ -35,7 +35,9 @@ export const RideDashboard = ({showHeader=true,rows=1,scheme,items=[],id,top,lef
         <PanelArea id={id} scheme={scheme} className='panel' {...position}>
             <ActivityPanel columns={cnt} className='activity-panel' >
                 { items.map( (i)=>(
-                    i!=null  ? <PanelItem {...panelProps} key={i.title} width={i.size? `${wPct*i.size}%`: `${wPct}%`} title={i.title} data={i.data} dataState={i.dataState}></PanelItem>:null
+                    i==null ? null :
+                    gauges?.[i.title] ? <GaugeItem showHeader={showHeader} key={i.title} width={i.size? `${wPct*i.size}%`: `${wPct}%`} title={i.title} data={i.data} gauge={gauges[i.title]}/> :
+                    <PanelItem {...panelProps} key={i.title} width={i.size? `${wPct*i.size}%`: `${wPct}%`} title={i.title} data={i.data} dataState={i.dataState}></PanelItem>
                 ))}                    
             </ActivityPanel>
         </PanelArea>

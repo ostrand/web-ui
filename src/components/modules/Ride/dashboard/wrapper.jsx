@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {RideDashboard} from './RideDashboard'
 import { EventLogger } from 'gd-eventlog';
-import { useActivityRide } from 'incyclist-services';
+import { useActivityRide, useUserSettings } from 'incyclist-services';
+import { getGaugeConfig } from '../../../molecules/Panel';
 import { useUnmountEffect } from '../../../../hooks';
 
 
@@ -12,6 +13,7 @@ export const DynamicRideDashboard = ({zIndex,scheme='light',top,left,width,heigh
     const logger = refLogger.current
     const [items,setItems] = useState([])
     const service = useActivityRide()
+    const userSettings = useUserSettings()
 
 
     const onActivityData = useCallback(() => { 
@@ -63,6 +65,13 @@ export const DynamicRideDashboard = ({zIndex,scheme='light',top,left,width,heigh
 
     const rows = items[0].data.length 
 
+    // Speed, Power and Heartrate are shown as dials (FTP and max HR from the user profile)
+    const getSetting = (key, def) => { try { return userSettings.get(key, def) ?? def } catch { return def } }
+    const speedUnit = items.find(i => i?.title === 'Speed')?.data?.[0]?.unit
+    const gaugeProps = { ftp: getSetting('user.ftp', 200), maxHr: getSetting('user.maxHr', 200), speedUnit }
+    const gauges = {}
+    ;['Speed', 'Power', 'Heartrate'].forEach(t => { gauges[t] = getGaugeConfig(t, gaugeProps) })
+
     
     return (
         <RideDashboard 
@@ -71,6 +80,7 @@ export const DynamicRideDashboard = ({zIndex,scheme='light',top,left,width,heigh
             rows={rows}
             showHeader={true}
             scheme = {scheme}
+            gauges={gauges}
             {...position}
         />
     )
