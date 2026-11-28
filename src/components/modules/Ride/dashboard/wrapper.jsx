@@ -65,12 +65,12 @@ export const DynamicRideDashboard = ({zIndex,scheme='light',top,left,width,heigh
 
     const rows = items[0].data.length 
 
-    // Speed, Power and Heartrate are shown as dials (FTP and max HR from the user profile)
+    // Speed, Power, Heartrate and Cadence are shown as dials (FTP and max HR from the user profile)
     const getSetting = (key, def) => { try { return userSettings.get(key, def) ?? def } catch { return def } }
     const speedUnit = items.find(i => i?.title === 'Speed')?.data?.[0]?.unit
     const gaugeProps = { ftp: getSetting('user.ftp', 200), maxHr: getSetting('user.maxHr', 200), speedUnit }
     const gauges = {}
-    ;['Speed', 'Power', 'Heartrate'].forEach(t => { gauges[t] = getGaugeConfig(t, gaugeProps) })
+    ;['Speed', 'Power', 'Heartrate', 'Cadence'].forEach(t => { gauges[t] = getGaugeConfig(t, gaugeProps) })
 
     
     return (

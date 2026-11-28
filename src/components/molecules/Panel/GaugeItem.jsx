@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import styled from 'styled-components';
 import { Box, Title } from './PanelItem';
 
@@ -15,6 +15,7 @@ export const ZONE_COLORS = {
  * Builds the dial settings for one dashboard item.
  *  - Power: zones in % of FTP, red (zone 5) from 100 % FTP, scale to 150 % FTP
  *  - Heartrate: zones in % of max HR (Z2 60-70, Z3 70-80, Z4 80-90, Z5 90-100), scale 50-100 % max HR
+ *  - Cadence: 90 rpm at 12 o'clock (scale 40-140), green 80-100, red below 60 / above 120
  *  - Speed: plain dial, no zones
  */
 export const getGaugeConfig = (title, { ftp, maxHr, speedUnit } = {}) => {
@@ -45,6 +46,22 @@ export const getGaugeConfig = (title, { ftp, maxHr, speedUnit } = {}) => {
             ]
         }
     }
+    if (title === 'Cadence') {
+        // optimal cadence 90 rpm sits at 12 o'clock: symmetric scale 40-140 rpm,
+        // green around 90, then yellow, orange and red further away on both sides
+        return {
+            min: 40, max: 140,
+            zones: [
+                { from: 40, to: 60, color: ZONE_COLORS.z5 },
+                { from: 60, to: 70, color: ZONE_COLORS.z4 },
+                { from: 70, to: 80, color: ZONE_COLORS.z3 },
+                { from: 80, to: 100, color: ZONE_COLORS.z2 },
+                { from: 100, to: 110, color: ZONE_COLORS.z3 },
+                { from: 110, to: 120, color: ZONE_COLORS.z4 },
+                { from: 120, to: 140, color: ZONE_COLORS.z5 },
+            ]
+        }
+    }
     if (title === 'Speed') {
         const max = speedUnit === 'mph' ? 40 : 60
         return { min: 0, max, zones: [{ from: 0, to: max, color: '#7fb8b8' }] }
@@ -55,7 +72,7 @@ export const getGaugeConfig = (title, { ftp, maxHr, speedUnit } = {}) => {
 const DialArea = styled.div`
     position: relative;
     width: 100%;
-    height: ${props => props.$hasSecondary ? '58%' : '76%'};
+    height: ${props => props.$hasSecondary ? '45%' : '76%'};
     display: flex;
     justify-content: center;
     align-items: flex-end;
@@ -63,14 +80,61 @@ const DialArea = styled.div`
 
 const Secondary = styled.div`
     position: relative;
-    height: 18%;
+    height: 13%;
     border-top: rgb(229, 229, 229) 1px solid;
     display: flex;
     justify-content: center;
     align-items: center;
     font-family: "Roboto", "Arial", sans-serif;
-    font-size: 1.4vw;
+    font-size: 1.1vw;
 `
+
+// small line diagram under the avg/max value: the dial's value over the last minutes,
+// each segment coloured by its zone
+const HISTORY_SECONDS = 120
+
+const ChartArea = styled.div`
+    width: 92%;
+    height: 16%;
+    margin: 0 4% 1% 4%;
+`
+
+export const zoneColor = (v, zones = []) => {
+    const z = zones.find(z => v >= z.from && v < z.to) ?? (v >= (zones[zones.length - 1]?.to ?? 0) ? zones[zones.length - 1] : zones[0])
+    return z?.color ?? '#999'
+}
+
+export const LineChart = ({ values = [], min, max, zones, length = HISTORY_SECONDS }) => {
+    const Wd = 200, H = 40
+    const y = v => H - 2 - (Math.max(min, Math.min(max, v)) - min) / (max - min) * (H - 4)
+    const x = i => Wd - (values.length - 1 - i) * (Wd / (length - 1))
+    const segs = []
+    for (let i = 1; i < values.length; i++) {
+        const a = values[i - 1], b = values[i]
+        if (a === undefined || b === undefined) continue
+        segs.push(<line key={i} x1={x(i - 1)} y1={y(a)} x2={x(i)} y2={y(b)} stroke={zoneColor(b, zones)} strokeWidth="2.5" strokeLinecap="round" />)
+    }
+    return (
+        <ChartArea className="line-chart">
+            <svg viewBox={`0 0 ${Wd} ${H}`} width="100%" height="100%" preserveAspectRatio="none">
+                <rect x="0" y="0" width={Wd} height={H} fill="#f3f3f3" rx="3" />
+                {segs}
+            </svg>
+        </ChartArea>
+    )
+}
+
+/** keeps one sample per second of the dial's current value */
+const useHistory = (value) => {
+    const ref = useRef({ values: [], last: 0 })
+    const now = Date.now()
+    if (now - ref.current.last >= 900) {
+        const num = Number.parseFloat(value)
+        ref.current.values = [...ref.current.values, Number.isNaN(num) ? undefined : num].slice(-HISTORY_SECONDS)
+        ref.current.last = now
+    }
+    return ref.current.values
+}
 
 const SecondaryLabel = styled.div`
     position: absolute;
@@ -122,6 +186,7 @@ export const GaugeItem = ({ width, showHeader = true, title, data, gauge }) => {
     const primary = d[0] ?? {}
     const secondary = d[1]
     const hasSecondary = secondary !== undefined
+    const history = useHistory(primary.value)
 
     return (
         <Box width={width} className="gauge-item">
@@ -135,6 +200,7 @@ export const GaugeItem = ({ width, showHeader = true, title, data, gauge }) => {
                     <div>{secondary.value ?? ' '}</div>
                 </Secondary>
             ) : null}
+            <LineChart values={history} min={gauge?.min} max={gauge?.max} zones={gauge?.zones} />
         </Box>
     )
 }
